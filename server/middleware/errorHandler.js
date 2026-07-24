@@ -41,6 +41,7 @@ export const errorHandler = (err, req, res, next) => {
   res.status(statusCode).json({
     success: false,
     message,
+    ...(err.requiresVerification ? { requiresVerification: true, email: err.email } : {}),
     stack: process.env.NODE_ENV === 'production' ? undefined : err.stack,
   });
 };

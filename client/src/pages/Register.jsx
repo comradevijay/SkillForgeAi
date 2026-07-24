@@ -1,9 +1,10 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
+import GoogleAuthButton from "../components/GoogleAuthButton.jsx";
 
 const Register = () => {
-  const { register } = useAuth();
+  const { register, loginWithGoogle } = useAuth();
   const navigate = useNavigate();
 
   const [form, setForm] = useState({
@@ -35,20 +36,33 @@ const Register = () => {
 
     setSubmitting(true);
     try {
-      const user = await register(
+      await register(
         form.name,
         form.email,
         form.password,
         form.role,
         form.bio,
       );
-      navigate(user.role === "instructor" ? "/instructor" : "/dashboard");
+      navigate("/verify-email", { state: { email: form.email } });
     } catch (err) {
       setError(
         err.response?.data?.message || "Registration failed. Please try again.",
       );
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleGoogleCredential = async (credential) => {
+    setError("");
+    try {
+      const user = await loginWithGoogle(credential);
+      navigate(user.role === "instructor" ? "/instructor" : "/dashboard");
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+          "Google sign-up failed. Please try again.",
+      );
     }
   };
 
@@ -60,6 +74,17 @@ const Register = () => {
         </Link>
         <h2>Create your account</h2>
         <p className="auth-sub">Start learning in-demand skills today.</p>
+
+        <div className="google-auth-wrap">
+          <GoogleAuthButton
+            onCredential={handleGoogleCredential}
+            onError={setError}
+          />
+        </div>
+
+        <div className="auth-divider">
+          <span>or</span>
+        </div>
 
         <form onSubmit={handleSubmit} className="auth-form">
           <label htmlFor="name">Full Name</label>

@@ -236,6 +236,7 @@ const run = async () => {
       role: 'instructor',
       instructorStatus: 'approved',
       bio: 'Seed-generated demo instructor account that owns the starter courses.',
+      isVerified: true,
     });
     console.log(`Demo instructor created: ${instructorEmail} / Instructor123`);
   } else {
@@ -307,6 +308,7 @@ const run = async () => {
       email: adminEmail,
       password: process.env.ADMIN_PASSWORD || 'ChangeThisPassword123',
       role: 'admin',
+      isVerified: true,
     });
     console.log(`Admin account created: ${adminEmail}`);
     console.log('Log in with the password set in ADMIN_PASSWORD in your .env file.');

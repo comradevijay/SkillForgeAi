@@ -1,15 +1,27 @@
 import React, { useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
+import GoogleAuthButton from "../components/GoogleAuthButton.jsx";
 
 const Login = () => {
-  const { login } = useAuth();
+  const { login, loginWithGoogle } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
   const [form, setForm] = useState({ email: "", password: "" });
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  const goToRoleHome = (user) => {
+    const redirectTo = location.state?.from?.pathname;
+    const defaultRoute =
+      user.role === "admin"
+        ? "/admin"
+        : user.role === "instructor"
+          ? "/instructor"
+          : "/dashboard";
+    navigate(redirectTo || defaultRoute);
+  };
 
   const handleChange = (e) =>
     setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
@@ -20,20 +32,32 @@ const Login = () => {
     setSubmitting(true);
     try {
       const user = await login(form.email, form.password);
-      const redirectTo = location.state?.from?.pathname;
-      const defaultRoute =
-        user.role === "admin"
-          ? "/admin"
-          : user.role === "instructor"
-            ? "/instructor"
-            : "/dashboard";
-      navigate(redirectTo || defaultRoute);
+      goToRoleHome(user);
     } catch (err) {
+      if (err.response?.data?.requiresVerification) {
+        navigate("/verify-email", {
+          state: { email: err.response.data.email },
+        });
+        return;
+      }
       setError(
         err.response?.data?.message || "Login failed. Please try again.",
       );
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleGoogleCredential = async (credential) => {
+    setError("");
+    try {
+      const user = await loginWithGoogle(credential);
+      goToRoleHome(user);
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+          "Google sign-in failed. Please try again.",
+      );
     }
   };
 
@@ -45,6 +69,17 @@ const Login = () => {
         </Link>
         <h2>Welcome back</h2>
         <p className="auth-sub">Log in to continue your learning journey.</p>
+
+        <div className="google-auth-wrap">
+          <GoogleAuthButton
+            onCredential={handleGoogleCredential}
+            onError={setError}
+          />
+        </div>
+
+        <div className="auth-divider">
+          <span>or</span>
+        </div>
 
         <form onSubmit={handleSubmit} className="auth-form">
           <label htmlFor="email">Email</label>
@@ -58,7 +93,12 @@ const Login = () => {
             required
           />
 
-          <label htmlFor="password">Password</label>
+          <div className="auth-label-row">
+            <label htmlFor="password">Password</label>
+            <Link to="/forgot-password" className="auth-inline-link">
+              Forgot password?
+            </Link>
+          </div>
           <input
             id="password"
             type="password"

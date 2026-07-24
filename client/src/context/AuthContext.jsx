@@ -31,8 +31,42 @@ export const AuthProvider = ({ children }) => {
     return res.data.user;
   };
 
+  // credential is the ID token JWT handed back by Google Identity Services
+  // in the browser; the server verifies it and logs in/creates the account.
+  const loginWithGoogle = async (credential) => {
+    const res = await api.post('/auth/google', { credential });
+    localStorage.setItem(TOKEN_KEY, res.data.token);
+    setUser(res.data.user);
+    return res.data.user;
+  };
+
+  // Account is created unverified server-side; an OTP is emailed and the
+  // caller (Register page) redirects to the verify-email screen instead of
+  // logging in immediately.
   const register = async (name, email, password, role = 'student', bio = '') => {
     const res = await api.post('/auth/register', { name, email, password, role, bio });
+    return res.data;
+  };
+
+  const verifyEmail = async (email, otp) => {
+    const res = await api.post('/auth/verify-email', { email, otp });
+    localStorage.setItem(TOKEN_KEY, res.data.token);
+    setUser(res.data.user);
+    return res.data.user;
+  };
+
+  const resendOtp = async (email, purpose) => {
+    const res = await api.post('/auth/resend-otp', { email, purpose });
+    return res.data;
+  };
+
+  const forgotPassword = async (email) => {
+    const res = await api.post('/auth/forgot-password', { email });
+    return res.data;
+  };
+
+  const resetPassword = async (email, otp, newPassword) => {
+    const res = await api.post('/auth/reset-password', { email, otp, newPassword });
     localStorage.setItem(TOKEN_KEY, res.data.token);
     setUser(res.data.user);
     return res.data.user;
@@ -44,7 +78,20 @@ export const AuthProvider = ({ children }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        loading,
+        login,
+        loginWithGoogle,
+        register,
+        verifyEmail,
+        resendOtp,
+        forgotPassword,
+        resetPassword,
+        logout,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );
