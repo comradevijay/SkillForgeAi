@@ -12,6 +12,23 @@ import {
 
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
+// Wraps sendEmail so a low-level failure (SMTP/network/DNS error) never
+// reaches the client as a raw system error message. The real error is
+// logged server-side for debugging; the client only ever sees a clean,
+// generic message.
+const sendMailSafely = async (message) => {
+  try {
+    await sendEmail(message);
+  } catch (err) {
+    console.error('sendEmail failed:', err);
+    const genericErr = new Error(
+      'Could not send email right now. Please try again in a moment.'
+    );
+    genericErr.statusCode = 502;
+    throw genericErr;
+  }
+};
+
 // @route   POST /api/auth/register
 // @access  Public
 export const registerUser = asyncHandler(async (req, res) => {
@@ -58,6 +75,7 @@ export const registerUser = asyncHandler(async (req, res) => {
     const { subject, html, text } = registrationOtpTemplate(user.name, code);
     await sendEmail({ to: user.email, subject, html, text });
   } catch (err) {
+    console.error('sendEmail failed:', err);
     // Roll back the account if we can't actually deliver the OTP, so the
     // person isn't stuck with an unverifiable, unusable account.
     await User.findByIdAndDelete(user._id);
@@ -178,7 +196,7 @@ export const resendOtp = asyncHandler(async (req, res) => {
       ? registrationOtpTemplate(user.name, code)
       : resetPasswordOtpTemplate(user.name, code);
 
-  await sendEmail({ to: user.email, subject, html, text });
+  await sendMailSafely({ to: user.email, subject, html, text });
 
   res.json({
     success: true,
@@ -214,7 +232,7 @@ export const forgotPassword = asyncHandler(async (req, res) => {
   await user.save();
 
   const { subject, html, text } = resetPasswordOtpTemplate(user.name, code);
-  await sendEmail({ to: user.email, subject, html, text });
+  await sendMailSafely({ to: user.email, subject, html, text });
 
   res.json({
     success: true,

@@ -16,6 +16,10 @@ const getTransporter = () => {
       user: process.env.EMAIL_USER,
       pass: process.env.EMAIL_PASS,
     },
+    // Force IPv4. Some hosts (e.g. Render) have no outbound IPv6 route, and
+    // Node's default DNS resolution can still hand back an IPv6 address for
+    // smtp.gmail.com, which then fails with ENETUNREACH.
+    family: 4,
   });
 
   return transporter;
