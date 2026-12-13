@@ -4,6 +4,8 @@ import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
 import connectDB from './config/db.js';
+import Course from './models/Course.js';
+import { applyStarterPriceRollout } from './scripts/applyStarterPriceRollout.js';
 import { notFound, errorHandler } from './middleware/errorHandler.js';
 
 import authRoutes from './routes/authRoutes.js';
@@ -83,6 +85,14 @@ const PORT = process.env.PORT || 5000;
 
 const start = async () => {
   await connectDB();
+  if (process.env.SKILLFORGE_PRICE_ROLLOUT === '2026-12-starter') {
+    try {
+      const updated = await applyStarterPriceRollout(Course);
+      console.log(`Starter pricing verified; updated ${updated} courses`);
+    } catch (error) {
+      console.error('Starter pricing rollout not verified', error.code || error.name);
+    }
+  }
   app.listen(PORT, () => {
     console.log(`SkillForge API listening on port ${PORT}`);
   });
