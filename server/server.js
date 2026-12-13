@@ -5,7 +5,7 @@ import helmet from 'helmet';
 import morgan from 'morgan';
 import connectDB from './config/db.js';
 import Course from './models/Course.js';
-import { applyStarterPriceRollout, applyRegularPriceRollout, applyMinimumPriceRollout, applyMernPrice } from './scripts/applyStarterPriceRollout.js';
+import { applyStarterPriceRollout, applyRegularPriceRollout, applyMinimumPriceRollout, applyMernPrice, applyTwoRegularPrices } from './scripts/applyStarterPriceRollout.js';
 import { notFound, errorHandler } from './middleware/errorHandler.js';
 
 import authRoutes from './routes/authRoutes.js';
@@ -115,6 +115,14 @@ const start = async () => {
       console.log('MERN Stack price verified');
     } catch (error) {
       console.error('MERN Stack price not verified', error.code || error.name);
+    }
+  }
+  if (process.env.SKILLFORGE_PRICE_ROLLOUT === '2026-12-two-regular') {
+    try {
+      await applyTwoRegularPrices(Course);
+      console.log('Data Analytics and MERN Stack regular prices verified');
+    } catch (error) {
+      console.error('Two-course regular pricing not verified', error.code || error.name);
     }
   }
   app.listen(PORT, () => {

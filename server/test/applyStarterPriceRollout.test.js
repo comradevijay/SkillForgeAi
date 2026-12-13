@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { coursePrices } from '../seed/coursePrices.js';
-import { applyStarterPriceRollout, applyRegularPriceRollout, applyMinimumPriceRollout, applyMernPrice } from '../scripts/applyStarterPriceRollout.js';
+import { applyStarterPriceRollout, applyRegularPriceRollout, applyMinimumPriceRollout, applyMernPrice, applyTwoRegularPrices } from '../scripts/applyStarterPriceRollout.js';
 
 const oldPrices = [0, 9, 80, 1, 3, 2];
 
@@ -99,4 +99,18 @@ test('sets only MERN Stack to 199 without creating a comparison price', async ()
   assert.equal(rows.at(-1).originalPrice, 0);
   rows.at(-1).originalPrice = 999;
   await assert.rejects(applyMernPrice(model), /Unexpected/);
+});
+
+test('adds the two regular prices without changing charge amounts or other courses', async () => {
+  const {model, rows} = makeCourseModel();
+  rows.at(-1).price = 99;
+  rows.push({slug: 'mern-stack', _id: 11, price: 199, originalPrice: 0});
+  await applyTwoRegularPrices(model);
+  await applyTwoRegularPrices(model);
+  assert.equal(model.writes, 1);
+  assert.deepEqual(rows.slice(-2).map(r => [r.price, r.originalPrice]), [[99,399],[199,699]]);
+  assert.ok(rows.slice(0,-2).every(r => r.originalPrice === 0));
+  rows.at(-1).originalPrice = 999;
+  await assert.rejects(applyTwoRegularPrices(model), /Unexpected/);
+  assert.equal(model.writes, 1);
 });

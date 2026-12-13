@@ -100,3 +100,27 @@ export async function applyMernPrice(Course) {
     throw new Error('MERN Stack price did not verify.');
   }
 }
+
+export async function applyTwoRegularPrices(Course) {
+  const expected = {'data-analytics': [99, 399], 'mern-stack': [199, 699]};
+  const slugs = Object.keys(expected);
+  const read = () => Course.find({slug: {$in: slugs}}).select('_id slug price originalPrice').lean();
+  const matches = (rows, allowUnset) =>
+    rows.length === slugs.length && slugs.every(slug => {
+      const [price, regular] = expected[slug];
+      const row = rows.find(course => course.slug === slug);
+      return row?.price === price && (row.originalPrice === regular
+        || (allowUnset && row.originalPrice === 0));
+    });
+  const rows = await read();
+  if (!matches(rows, true)) throw new Error('Unexpected live course pricing.');
+  const updates = rows.filter(row => row.originalPrice === 0).map(({_id, slug, price}) => ({
+    updateOne: {
+      filter: {_id, slug, price, originalPrice: 0},
+      update: {$set: {originalPrice: expected[slug][1]}},
+      upsert: false,
+    },
+  }));
+  if (updates.length) await Course.bulkWrite(updates);
+  if (!matches(await read(), false)) throw new Error('Did not verify both regular prices.');
+}
