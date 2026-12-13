@@ -3322,3 +3322,13 @@
   font-weight: 700;
   white-space: nowrap;
 }
+
+
+.cc-price-highlight {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 12px;
+  background: #dcfce7;
+  color: #166534;
+  white-space: nowrap;
+}

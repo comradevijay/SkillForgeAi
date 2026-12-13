@@ -36,6 +36,9 @@ const CourseCard = ({ course, isEnrolled, isEnrolling, onEnroll }) => {
 
   // Button label logic
   const isPaid = course.price && course.price > 0;
+  const highlightPrice = isPaid
+    && (course.slug === 'data-analytics' || course.slug === 'mern-stack')
+    && !(course.originalPrice > course.price);
   const btnLabel = isEnrolled
     ? 'Enrolled ✓'
     : isEnrolling
@@ -93,7 +96,7 @@ const CourseCard = ({ course, isEnrolled, isEnrolling, onEnroll }) => {
             <CoursePrice
               price={course.price}
               originalPrice={course.originalPrice}
-              amountClass="cc-price-amount"
+              amountClass={highlightPrice ? 'cc-price-amount cc-price-highlight' : 'cc-price-amount'}
               freeClass="cc-price-free"
             />
           </div>
