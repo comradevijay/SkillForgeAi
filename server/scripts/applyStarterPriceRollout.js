@@ -81,3 +81,22 @@ export async function applyMinimumPriceRollout(Course) {
   }
   return updates.length;
 }
+
+export async function applyMernPrice(Course) {
+  const slug = 'mern-stack';
+  const read = () => Course.find({slug: {$in: [slug]}}).select('_id slug price originalPrice').lean();
+  const rows = await read();
+  if (rows.length !== 1 || ![99, 199].includes(rows[0].price) || rows[0].originalPrice !== 0) {
+    throw new Error('Unexpected MERN Stack price or price history.');
+  }
+  if (rows[0].price === 199) return;
+  await Course.bulkWrite([{updateOne: {
+    filter: {_id: rows[0]._id, slug, price: 99, originalPrice: 0},
+    update: {$set: {price: 199}},
+    upsert: false,
+  }}]);
+  const verified = await read();
+  if (verified.length !== 1 || verified[0].price !== 199 || verified[0].originalPrice !== 0) {
+    throw new Error('MERN Stack price did not verify.');
+  }
+}

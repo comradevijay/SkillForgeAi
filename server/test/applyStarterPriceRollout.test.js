@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { coursePrices } from '../seed/coursePrices.js';
-import { applyStarterPriceRollout, applyRegularPriceRollout, applyMinimumPriceRollout } from '../scripts/applyStarterPriceRollout.js';
+import { applyStarterPriceRollout, applyRegularPriceRollout, applyMinimumPriceRollout, applyMernPrice } from '../scripts/applyStarterPriceRollout.js';
 
 const oldPrices = [0, 9, 80, 1, 3, 2];
 
@@ -86,4 +86,17 @@ test('skips the two-course update when a record is missing or repriced', async (
   rows.push({slug: 'mern-stack', _id: 11, price: 299, originalPrice: 0});
   await assert.rejects(applyMinimumPriceRollout(model), /expected two courses/);
   assert.equal(model.writes, 0);
+});
+
+test('sets only MERN Stack to 199 without creating a comparison price', async () => {
+  const {model, rows} = makeCourseModel();
+  rows.at(-1).price = 99;
+  rows.push({slug: 'mern-stack', _id: 11, price: 99, originalPrice: 0});
+  await applyMernPrice(model);
+  await applyMernPrice(model);
+  assert.equal(model.writes, 1);
+  assert.deepEqual(rows.map(r => r.price), [...oldPrices, 99, 199]);
+  assert.equal(rows.at(-1).originalPrice, 0);
+  rows.at(-1).originalPrice = 999;
+  await assert.rejects(applyMernPrice(model), /Unexpected/);
 });
