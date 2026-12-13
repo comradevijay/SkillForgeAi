@@ -7,6 +7,7 @@
 import dotenv from 'dotenv';
 import connectDB from '../config/db.js';
 import Course from '../models/Course.js';
+import { coursePrices } from './coursePrices.js';
 import Section from '../models/Section.js';
 import Lesson from '../models/Lesson.js';
 import User from '../models/User.js';
@@ -54,8 +55,6 @@ const courses = [
     icon: 'java',
     iconTheme: 'icon-blue',
     duration: '12 Weeks',
-    price: 2999,
-    originalPrice: 5999,
     features: ['Core Java', 'MySQL', 'Spring Boot', 'React JS', 'Hibernate', 'REST APIs'],
     rating: 4.8,
     reviewsCount: 320,
@@ -82,8 +81,6 @@ const courses = [
     icon: 'python',
     iconTheme: 'icon-green',
     duration: '10 Weeks',
-    price: 2499,
-    originalPrice: 4999,
     features: ['Python Basics', 'Database', 'Django Framework', 'Git & GitHub', 'REST APIs', 'Deployment'],
     rating: 4.7,
     reviewsCount: 280,
@@ -110,8 +107,6 @@ const courses = [
     icon: 'ai',
     iconTheme: 'icon-purple',
     duration: '14 Weeks',
-    price: 3499,
-    originalPrice: 6999,
     features: ['Python', 'TensorFlow', 'Machine Learning', 'NLP', 'Deep Learning', 'Computer Vision'],
     rating: 4.9,
     reviewsCount: 410,
@@ -138,8 +133,6 @@ const courses = [
     icon: 'cloud',
     iconTheme: 'icon-sky',
     duration: '10 Weeks',
-    price: 2999,
-    originalPrice: 5999,
     features: ['AWS Basics', 'DevOps', 'Docker', 'CI/CD', 'Kubernetes', 'Cloud Security'],
     rating: 4.6,
     reviewsCount: 210,
@@ -166,8 +159,6 @@ const courses = [
     icon: 'design',
     iconTheme: 'icon-pink',
     duration: '8 Weeks',
-    price: 1999,
-    originalPrice: 3999,
     features: ['Figma Basics', 'User Research', 'Wireframing', 'Design Systems', 'Prototyping', 'UI Design'],
     rating: 4.8,
     reviewsCount: 190,
@@ -194,8 +185,6 @@ const courses = [
     icon: 'data',
     iconTheme: 'icon-teal',
     duration: '12 Weeks',
-    price: 2999,
-    originalPrice: 5999,
     features: ['Python', 'Data Visualization', 'Pandas & NumPy', 'Machine Learning', 'SQL', 'Power BI'],
     rating: 4.7,
     reviewsCount: 350,
@@ -248,7 +237,13 @@ const run = async () => {
   for (const courseData of courses) {
     const course = await Course.findOneAndUpdate(
       { slug: courseData.slug },
-      { ...courseData, instructor: instructor._id, status: 'published' },
+      {
+        ...courseData,
+        price: coursePrices[courseData.slug],
+        originalPrice: 0,
+        instructor: instructor._id,
+        status: 'published',
+      },
       { upsert: true, new: true, setDefaultsOnInsert: true }
     );
     savedCourses.push(course);

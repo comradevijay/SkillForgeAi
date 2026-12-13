@@ -1972,11 +1972,6 @@
   color: #0f1a3d;
 }
 
-.td-orig-price {
-  font-size: 20px;
-  color: #aaa;
-  text-decoration: line-through;
-}
 
 .td-enroll-btn {
   display: inline-block;
@@ -2918,7 +2913,7 @@
   color: #93c5fd;
 }
 .td-hero[style*="backgroundImage"] .td-price { color: #fff; }
-.td-hero[style*="backgroundImage"] .td-orig-price { color: rgba(255,255,255,0.5); }
+.td-hero[style*="backgroundImage"] .course-price-original { color: rgba(255,255,255,0.85); }
 .td-hero[style*="backgroundImage"] .td-rating-num { color: #fff; }
 .td-hero[style*="backgroundImage"] .td-rating-count { color: rgba(255,255,255,0.6); }
 
@@ -3305,4 +3300,25 @@
   .invoice-page { padding: 0; background: #fff; }
   .invoice-doc { box-shadow: none; border-radius: 0; }
   nav { display: none; }
+}
+
+.cc-price,
+.td-price-row {
+  flex-wrap: wrap;
+}
+
+.course-price-original {
+  color: #57647a;
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.course-price-discount {
+  padding: 3px 8px;
+  border-radius: 12px;
+  background: #dcfce7;
+  color: #166534;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
 }

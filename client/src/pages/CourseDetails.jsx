@@ -4,6 +4,7 @@ import api from '../api/axios.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import Navbar from '../components/Navbar.jsx';
 import Footer from '../components/Footer.jsx';
+import CoursePrice from '../components/CoursePrice.jsx';
 
 const formatDuration = (s) => {
   const h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60);
@@ -118,16 +119,12 @@ const CourseDetails = () => {
             </p>
 
             <div className="td-price-row">
-              {course.price > 0 ? (
-                <>
-                  <span className="td-price">₹{course.price.toLocaleString('en-IN')}</span>
-                  {course.originalPrice > course.price && (
-                    <span className="td-orig-price">₹{course.originalPrice.toLocaleString('en-IN')}</span>
-                  )}
-                </>
-              ) : (
-                <span className="td-price">Free</span>
-              )}
+              <CoursePrice
+                price={course.price}
+                originalPrice={course.originalPrice}
+                amountClass="td-price"
+                freeClass="td-price"
+              />
             </div>
 
             {error && <p className="form-error">{error}</p>}

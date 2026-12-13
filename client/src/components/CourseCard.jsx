@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { CourseIcon } from './CourseIcons.jsx';
+import CoursePrice from './CoursePrice.jsx';
 
 const StarIcon = () => (
   <svg viewBox="0 0 576 512" style={{ width: 14, height: 14, fill: '#f59e0b', display: 'inline' }}>
@@ -89,10 +90,12 @@ const CourseCard = ({ course, isEnrolled, isEnrolling, onEnroll }) => {
             <span className="cc-rating-text">{course.rating} ({course.reviewsCount} Reviews)</span>
           </div>
           <div className="cc-price">
-            {isPaid
-              ? <span className="cc-price-amount">₹{course.price.toLocaleString('en-IN')}</span>
-              : <span className="cc-price-free">Free</span>
-            }
+            <CoursePrice
+              price={course.price}
+              originalPrice={course.originalPrice}
+              amountClass="cc-price-amount"
+              freeClass="cc-price-free"
+            />
           </div>
         </div>
         <button
