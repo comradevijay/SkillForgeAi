@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { coursePrices } from '../seed/coursePrices.js';
-import { applyStarterPriceRollout, applyRegularPriceRollout } from '../scripts/applyStarterPriceRollout.js';
+import { applyStarterPriceRollout, applyRegularPriceRollout, applyMinimumPriceRollout } from '../scripts/applyStarterPriceRollout.js';
 
 const oldPrices = [0, 9, 80, 1, 3, 2];
 
@@ -70,4 +70,20 @@ test('does not overwrite live price edits or existing regular-price edits', asyn
   rows[3].originalPrice = 899;
   await assert.rejects(applyRegularPriceRollout(model), /Unexpected/);
   assert.equal(model.writes, 1);
+});
+
+test('sets Data Analytics and MERN Stack to 99 without editing other courses', async () => {
+  const {model, rows} = makeCourseModel();
+  rows.push({slug: 'mern-stack', _id: 11, price: 0, originalPrice: 0});
+  assert.equal(await applyMinimumPriceRollout(model), 2);
+  assert.deepEqual(rows.map(r => r.price), [...oldPrices, 99, 99]);
+  assert.equal(rows.at(-1).originalPrice, 0);
+  assert.equal(await applyMinimumPriceRollout(model), 0);
+});
+test('skips the two-course update when a record is missing or repriced', async () => {
+  const {model, rows} = makeCourseModel();
+  await assert.rejects(applyMinimumPriceRollout(model), /expected two courses/);
+  rows.push({slug: 'mern-stack', _id: 11, price: 299, originalPrice: 0});
+  await assert.rejects(applyMinimumPriceRollout(model), /expected two courses/);
+  assert.equal(model.writes, 0);
 });
