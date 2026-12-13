@@ -25,3 +25,30 @@ export async function applyStarterPriceRollout(Course) {
 
   return updates.length;
 }
+
+const regularPrices = Object.freeze({99: 299, 199: 699, 299: 999});
+
+export async function applyRegularPriceRollout(Course) {
+  const plan = await planCoursePriceUpdates(Course);
+  if (plan.some(({price, newPrice, originalPrice}) =>
+    price !== newPrice || (originalPrice !== 0 && originalPrice !== regularPrices[newPrice]))) {
+    throw new Error('Unexpected current or regular price; no discounts applied.');
+  }
+
+  const updates = plan.filter(({originalPrice}) => originalPrice === 0)
+    .map(({_id, slug, price}) => ({
+      updateOne: {
+        filter: {_id, slug, price, originalPrice: 0},
+        update: {$set: {originalPrice: regularPrices[price]}},
+        upsert: false,
+      },
+    }));
+  if (updates.length) await Course.bulkWrite(updates);
+
+  const verified = await planCoursePriceUpdates(Course);
+  if (verified.some(({price, newPrice, originalPrice}) =>
+    price !== newPrice || originalPrice !== regularPrices[newPrice])) {
+    throw new Error('The displayed discounts did not verify.');
+  }
+  return updates.length;
+}

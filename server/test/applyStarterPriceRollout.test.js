@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { coursePrices } from '../seed/coursePrices.js';
-import { applyStarterPriceRollout } from '../scripts/applyStarterPriceRollout.js';
+import { applyStarterPriceRollout, applyRegularPriceRollout } from '../scripts/applyStarterPriceRollout.js';
 
 const oldPrices = [0, 9, 80, 1, 3, 2];
 
@@ -50,4 +50,24 @@ test('reports a failure if any intended price was not saved', async () => {
   const { model } = makeCourseModel();
   model.bulkWrite = async () => {};
   await assert.rejects(applyStarterPriceRollout(model), /did not verify/);
+});
+
+test('sets only the confirmed comparison prices without changing what buyers pay', async () => {
+  const { model, rows } = makeCourseModel();
+  await applyStarterPriceRollout(model);
+  const amounts = rows.map(({price}) => price);
+  assert.equal(await applyRegularPriceRollout(model), 6);
+  assert.deepEqual(rows.map(({price}) => price), amounts);
+  assert.deepEqual(rows.map(({originalPrice}) => originalPrice), [699, 299, 999, 699, 299, 999, 0]);
+  assert.equal(await applyRegularPriceRollout(model), 0);
+});
+test('does not overwrite live price edits or existing regular-price edits', async () => {
+  const { model, rows } = makeCourseModel();
+  await applyStarterPriceRollout(model);
+  rows[1].price = 101;
+  await assert.rejects(applyRegularPriceRollout(model), /Unexpected/);
+  rows[1].price = 99;
+  rows[3].originalPrice = 899;
+  await assert.rejects(applyRegularPriceRollout(model), /Unexpected/);
+  assert.equal(model.writes, 1);
 });

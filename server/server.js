@@ -5,7 +5,7 @@ import helmet from 'helmet';
 import morgan from 'morgan';
 import connectDB from './config/db.js';
 import Course from './models/Course.js';
-import { applyStarterPriceRollout } from './scripts/applyStarterPriceRollout.js';
+import { applyStarterPriceRollout, applyRegularPriceRollout } from './scripts/applyStarterPriceRollout.js';
 import { notFound, errorHandler } from './middleware/errorHandler.js';
 
 import authRoutes from './routes/authRoutes.js';
@@ -91,6 +91,14 @@ const start = async () => {
       console.log(`Starter pricing verified; updated ${updated} courses`);
     } catch (error) {
       console.error('Starter pricing rollout not verified', error.code || error.name);
+    }
+  }
+  if (process.env.SKILLFORGE_PRICE_ROLLOUT === '2026-12-regular') {
+    try {
+      const updated = await applyRegularPriceRollout(Course);
+      console.log(`Regular prices verified; updated ${updated} courses`);
+    } catch (error) {
+      console.error('Regular pricing rollout not verified', error.code || error.name);
     }
   }
   app.listen(PORT, () => {
